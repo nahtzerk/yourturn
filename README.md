@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="art/logo.svg">
-    <img alt="yourturn" src="art/logo-light.svg" width="440">
+    <img alt="yourturn" src="art/logo-light.svg" width="340">
   </picture>
 </p>
 
