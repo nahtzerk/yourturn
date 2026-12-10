@@ -32,13 +32,20 @@ class Base(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stderr)
 
     def state(self):
-        return json.load(open(os.path.join(self.board, "state.json")))
+        return json.load(open(os.path.join(self.board, "state.json"), encoding="utf-8"))
 
     def session(self, sid="s1"):
         return next((s for s in self.state()["sessions"] if s["id"] == sid), None)
 
 
 class HookTest(Base):
+    def test_non_ascii_prompt_keeps_its_accents(self):
+        ev = {"session_id": "s1", "cwd": "/work/x", "hook_event_name": "UserPromptSubmit", "prompt": "Instala\u00e7\u00e3o do GitHub"}
+        r = subprocess.run([sys.executable, HOOK], input=json.dumps(ev, ensure_ascii=False).encode("utf-8"),
+                           env=self.env, capture_output=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.session()["title"], "Instala\u00e7\u00e3o do GitHub")
+
     def test_lifecycle(self):
         self.hook(hook_event_name="SessionStart")
         self.assertEqual(self.session()["status"], "idle")

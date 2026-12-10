@@ -30,7 +30,7 @@ def tool_desc(name, inp):
 def branch(cwd):
     try:
         r = subprocess.run(["git", "-C", cwd, "rev-parse", "--abbrev-ref", "HEAD"],
-                           capture_output=True, text=True, timeout=2)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=2)
         return r.stdout.strip() if r.returncode == 0 else ""
     except Exception:
         return ""
@@ -106,7 +106,7 @@ def summarize(sid, transcript):
                 ["claude", "-p", "--model", "haiku", "--no-session-persistence", "--tools", "",
                  "--settings", '{"disableAllHooks": true}'],
                 input=SUMMARY_PROMPT + "\n---\n" + text, capture_output=True, text=True,
-                timeout=120, env=env, cwd=BASE)
+                encoding="utf-8", errors="replace", timeout=120, env=env, cwd=BASE)
             out = r.stdout.strip()
             if r.returncode == 0 and out:
                 break
@@ -540,7 +540,7 @@ if __name__ == "__main__":
         sys.exit(0)
     try:
         os.makedirs(SESS, exist_ok=True)
-        raw = sys.stdin.read() if not sys.stdin.isatty() else ""
+        raw = sys.stdin.buffer.read().decode("utf-8", "replace") if not sys.stdin.isatty() else ""  # not the Windows locale codepage
         if raw.strip():
             update(json.loads(raw))
         render()
