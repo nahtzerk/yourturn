@@ -56,10 +56,11 @@ In Claude Code:
 /plugin install yourturn@yourturn
 ```
 
-The hooks start recording on the next session. For the Herdr panel, ask Claude
-**"set up yourturn in Herdr"** (`/yourturn:yourturn-setup-herdr`). It installs the mod and
-asks before binding the shortcut or adding the sidebar entry. Ask again after a plugin update to
-refresh the panel.
+The hooks start recording on the next session. If Herdr is installed, the first session also
+sets it up on its own: it installs the mod, keeps it in step with the plugin on every update, and
+binds the shortcut when the key is free. It never edits a layout. To add the "Sessions" entry
+to the sidebar, ask Claude **"set up yourturn in Herdr"** (`/yourturn:yourturn-setup-herdr`).
+Turn the automatic part off with `touch ~/.claude/yourturn/herdr-auto-off`.
 
 Requirements: Python 3 (standard library only). Herdr and `terminal-notifier` are optional.
 
@@ -80,7 +81,7 @@ Requirements: Python 3 (standard library only). Herdr and `terminal-notifier` ar
 |---|---|
 | `hooks/` | `hooks.json` wires SessionStart, UserPromptSubmit, PostToolUse, PermissionRequest, Notification, Stop, SessionEnd and PreCompact to `yourturn.py`. It never blocks a session: any error exits 0 and goes to `errors.log`. |
 | `herdr/mods/yourturn/` | The Herdr mod. Reads `state.json` with `watchFolder`, merges in Herdr's own agent status, and drives `agent.focus`, `tab.new`, `tab.select`, `space.select`, `pane.focus`. |
-| `scripts/install_herdr.py` | Installs the mod (`mod`), the shortcut (`keys`) and the sidebar entry (`nav <layout>`). Refuses to overwrite anything it didn't install. |
+| `scripts/install_herdr.py` | Installs the mod (`mod`), the shortcut (`keys`), both on their own if Herdr is present (`auto`, run by SessionStart) and the sidebar entry (`nav <layout>`). Refuses to overwrite anything it didn't install. |
 | `skills/yourturn-setup-herdr/` | The skill that walks through the Herdr setup. |
 | `tests/` | `python3 -m unittest discover -s tests`: mock hook events and installer runs in a temp folder. |
 

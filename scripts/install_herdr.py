@@ -4,11 +4,12 @@
   install_herdr.py mod                 copy herdr/mods/yourturn (refresh only our own copy)
   install_herdr.py keys                merge cmd-shift-s into keys.json (asks nothing: the skill asks first)
   install_herdr.py nav <layout-file>   add the "Sessions" sidebar entry + its option to a personal layout
+  install_herdr.py auto                mod + shortcut, only if Herdr is installed (run by the SessionStart hook)
 
 Herdr home: $HERDR_APP_HOME or ~/.config/herdr-app. Prints one JSON line per action.
 Exit 2 = refused (name clash, key taken, layout shape unknown); nothing is written then.
 """
-import json, os, shutil, sys
+import filecmp, json, os, shutil, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "..", "herdr", "mods", "yourturn")
@@ -110,12 +111,50 @@ def add_nav(layout_file):
     return 0
 
 
+def herdr_present():
+    return os.path.isdir(HOME) or bool(shutil.which("herdr-app"))
+
+
+def mod_current():
+    dst = os.path.join(HOME, "mods", "yourturn")
+    if not os.path.isdir(dst):
+        return False
+    cmp = filecmp.dircmp(SRC, dst)
+    return not (cmp.left_only or cmp.right_only or cmp.diff_files or cmp.funny_files)
+
+
+def auto():
+    """Default setup: mod (kept in step with the plugin) and shortcut. Never touches layouts.
+
+    Quiet and idempotent. A refusal (foreign mod folder, key already taken) is not retried
+    until the plugin changes; `herdr-auto-off` in the board folder turns this off.
+    """
+    if os.path.exists(os.path.join(DATA, "herdr-auto-off")) or not herdr_present():
+        return 0
+    stamp = os.path.join(DATA, "herdr-auto.json")
+    try:
+        want = {"src": sorted(os.listdir(SRC)), "mtime": max(os.path.getmtime(os.path.join(SRC, f)) for f in os.listdir(SRC))}
+        if json.load(open(stamp, encoding="utf-8")) == want and mod_current():
+            return 0
+    except Exception:
+        pass
+    if not mod_current():
+        if install_mod() != 0:
+            return 2
+    merge_keys()  # exit 2 (key taken) is reported once and left alone
+    os.makedirs(DATA, exist_ok=True)
+    json.dump(want, open(stamp, "w", encoding="utf-8"))
+    return 0
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
     if cmd == "mod":
         sys.exit(install_mod())
     if cmd == "keys":
         sys.exit(merge_keys())
+    if cmd == "auto":
+        sys.exit(auto())
     if cmd == "nav" and len(sys.argv) == 3:
         sys.exit(add_nav(sys.argv[2]))
     print(__doc__)

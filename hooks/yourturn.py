@@ -296,6 +296,7 @@ def update(ev):
     if name in ("SessionStart", "UserPromptSubmit") or "branch" not in st:
         st["branch"] = branch(cwd) if cwd else ""
     if name == "SessionStart":
+        herdr_auto()
         st.update(status="idle", detail=f"session started ({ev.get('source', '')})")
     elif name == "UserPromptSubmit":
         p = ev.get("prompt", "").strip()
@@ -332,6 +333,16 @@ def update(ev):
     os.replace(tmp, path)
     if name in ("Stop", "PreCompact"):
         maybe_summarize(st, ev.get("transcript_path"))
+
+
+def herdr_auto():
+    """Install/refresh the Herdr mod and shortcut when Herdr is present (detached, fails open)."""
+    try:
+        script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "install_herdr.py")
+        subprocess.Popen([sys.executable, script, "auto"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         stdin=subprocess.DEVNULL, start_new_session=True)
+    except Exception as ex:
+        open(os.path.join(BASE, "errors.log"), "a").write(f"{time.ctime()} herdr_auto {ex!r}\n")
 
 
 ORDER = ["needs", "waiting", "working", "idle", "stale"]

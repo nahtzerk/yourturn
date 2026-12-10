@@ -56,10 +56,11 @@ No Claude Code:
 /plugin install yourturn@yourturn
 ```
 
-Os hooks começam a registrar na próxima sessão. Para o painel no Herdr, peça ao Claude
-**"configure o yourturn no Herdr"** (`/yourturn:yourturn-setup-herdr`). Ele instala o mod e
-pergunta antes de criar o atalho ou a entrada na barra lateral. Peça de novo depois de atualizar
-o plugin para atualizar o painel.
+Os hooks começam a registrar na próxima sessão. Se o Herdr estiver instalado, a primeira sessão
+também o configura sozinha: instala o mod, o mantém em dia a cada atualização do plugin e cria o
+atalho quando a tecla está livre. Nunca edita um layout. Para a entrada "Sessions" na barra
+lateral, peça ao Claude **"configure o yourturn no Herdr"** (`/yourturn:yourturn-setup-herdr`).
+Para desligar a parte automática: `touch ~/.claude/yourturn/herdr-auto-off`.
 
 Requisitos: Python 3 (só a biblioteca padrão). Herdr e `terminal-notifier` são opcionais.
 
@@ -80,7 +81,7 @@ Requisitos: Python 3 (só a biblioteca padrão). Herdr e `terminal-notifier` sã
 |---|---|
 | `hooks/` | `hooks.json` liga SessionStart, UserPromptSubmit, PostToolUse, PermissionRequest, Notification, Stop, SessionEnd e PreCompact ao `yourturn.py`. Nunca trava uma sessão: qualquer erro sai com 0 e vai para `errors.log`. |
 | `herdr/mods/yourturn/` | O mod do Herdr. Lê o `state.json` com `watchFolder`, junta o status dos agentes do próprio Herdr e usa `agent.focus`, `tab.new`, `tab.select`, `space.select`, `pane.focus`. |
-| `scripts/install_herdr.py` | Instala o mod (`mod`), o atalho (`keys`) e a entrada na barra lateral (`nav <layout>`). Não sobrescreve nada que não tenha instalado. |
+| `scripts/install_herdr.py` | Instala o mod (`mod`), o atalho (`keys`), os dois sozinhos se o Herdr existir (`auto`) e a entrada na barra lateral (`nav <layout>`). Não sobrescreve nada que não tenha instalado. |
 | `skills/yourturn-setup-herdr/` | A skill que conduz a configuração no Herdr. |
 | `tests/` | `python3 -m unittest discover -s tests`: eventos de hook simulados e execuções do instalador numa pasta temporária. |
 

@@ -135,6 +135,34 @@ class InstallTest(Base):
         json.dump({"id": "root", "type": "row", "children": []}, open(lay, "w"))
         self.assertEqual(self.run_install("nav", lay)[0], 2)
 
+    def test_auto_skips_when_herdr_absent(self):
+        self.assertEqual(self.run_install("auto")[0], 0)
+        self.assertFalse(os.path.exists(os.path.join(self.env["HERDR_APP_HOME"], "mods")))
+
+    def test_auto_installs_mod_and_key_then_is_quiet(self):
+        h = self.env["HERDR_APP_HOME"]
+        os.makedirs(h)
+        self.assertEqual(self.run_install("auto")[0], 0)
+        self.assertTrue(os.path.exists(os.path.join(h, "mods", "yourturn", "main.js")))
+        self.assertEqual(json.load(open(os.path.join(h, "keys.json")))["global"][KEY], "mod.open:yourturn")
+        self.assertEqual(self.run_install("auto"), (0, []))  # nothing left to do
+
+    def test_auto_refreshes_stale_mod_and_never_touches_layouts(self):
+        h = self.env["HERDR_APP_HOME"]
+        os.makedirs(h)
+        self.run_install("auto")
+        main = os.path.join(h, "mods", "yourturn", "main.js")
+        open(main, "a").write("// stale\n")
+        self.run_install("auto")
+        self.assertNotIn("// stale", open(main, encoding="utf-8").read())
+        self.assertFalse(os.path.exists(os.path.join(h, "layouts")))
+
+    def test_auto_opt_out(self):
+        os.makedirs(self.env["HERDR_APP_HOME"])
+        open(os.path.join(self.board, "herdr-auto-off"), "w").close()
+        self.run_install("auto")
+        self.assertFalse(os.path.exists(os.path.join(self.env["HERDR_APP_HOME"], "mods")))
+
 
 if __name__ == "__main__":
     unittest.main()

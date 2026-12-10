@@ -7,7 +7,10 @@ description: Installs or refreshes the yourturn Kanban panel inside the Herdr de
 
 The plugin's hooks already record every Claude Code session in
 `~/.claude/yourturn/` (`index.html` there works in any browser). This skill
-puts the same board inside Herdr. All writes go through `scripts/install_herdr.py`; don't
+puts the same board inside Herdr. When Herdr is installed, the SessionStart hook already
+installs the mod and binds the shortcut by itself (`install_herdr.py auto`, off with
+`herdr-auto-off` in the board folder), so use this skill to check or repair that, to refresh
+after a refusal, and for the sidebar entry. All writes go through `scripts/install_herdr.py`; don't
 hand-edit the files it touches.
 
 Herdr home is `$HERDR_APP_HOME` or `~/.config/herdr-app`. `herdr-app` must be on PATH
