@@ -126,24 +126,30 @@ def mod_current():
 def auto():
     """Default setup: mod (kept in step with the plugin) and shortcut. Never touches layouts.
 
-    Quiet and idempotent. A refusal (foreign mod folder, key already taken) is not retried
+    Quiet and idempotent; prints ask_nav once so the hook can have Claude offer the sidebar entry
+    (delete `herdr-nav-asked` in the board folder to be asked again). A refusal (foreign mod folder, key already taken) is not retried
     until the plugin changes; `herdr-auto-off` in the board folder turns this off.
     """
     if os.path.exists(os.path.join(DATA, "herdr-auto-off")) or not herdr_present():
         return 0
     stamp = os.path.join(DATA, "herdr-auto.json")
+    done = False
     try:
         want = {"src": sorted(os.listdir(SRC)), "mtime": max(os.path.getmtime(os.path.join(SRC, f)) for f in os.listdir(SRC))}
-        if json.load(open(stamp, encoding="utf-8")) == want and mod_current():
-            return 0
+        done = json.load(open(stamp, encoding="utf-8")) == want and mod_current()
     except Exception:
         pass
-    if not mod_current():
-        if install_mod() != 0:
+    if not done:
+        if not mod_current() and install_mod() != 0:
             return 2
-    merge_keys()  # exit 2 (key taken) is reported once and left alone
-    os.makedirs(DATA, exist_ok=True)
-    json.dump(want, open(stamp, "w", encoding="utf-8"))
+        merge_keys()  # exit 2 (key taken) is reported once and left alone
+        os.makedirs(DATA, exist_ok=True)
+        json.dump(want, open(stamp, "w", encoding="utf-8"))
+    # The sidebar entry edits a layout, so it is never automatic: say once that it is worth asking.
+    asked = os.path.join(DATA, "herdr-nav-asked")
+    if not os.path.exists(asked):
+        open(asked, "w").close()
+        out(action="auto", ask_nav=True)
     return 0
 
 

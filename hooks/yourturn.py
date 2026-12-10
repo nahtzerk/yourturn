@@ -335,12 +335,20 @@ def update(ev):
         maybe_summarize(st, ev.get("transcript_path"))
 
 
+NAV_ASK = ("yourturn has just set up its Herdr panel (mod and shortcut). Early in this session, in the "
+           "person's language, ask once whether they also want a \"Sessions\" tab in the sidebar of their "
+           "Herdr layout. It edits a personal copy of the layout (shipped ones are cloned), so wait for a "
+           "yes. If yes, follow step 4 of the yourturn:yourturn-setup-herdr skill; if no, do nothing more.")
+
+
 def herdr_auto():
-    """Install/refresh the Herdr mod and shortcut when Herdr is present (detached, fails open)."""
+    """Install/refresh the Herdr mod and shortcut when Herdr is present; fails open."""
     try:
         script = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "scripts", "install_herdr.py")
-        subprocess.Popen([sys.executable, script, "auto"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         stdin=subprocess.DEVNULL, start_new_session=True)
+        r = subprocess.run([sys.executable, script, "auto"], capture_output=True, text=True,
+                           stdin=subprocess.DEVNULL, timeout=4)
+        if '"ask_nav": true' in r.stdout:
+            print(json.dumps({"hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": NAV_ASK}}))
     except Exception as ex:
         open(os.path.join(BASE, "errors.log"), "a").write(f"{time.ctime()} herdr_auto {ex!r}\n")
 

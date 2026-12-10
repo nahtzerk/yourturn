@@ -58,8 +58,8 @@ No Claude Code:
 
 Os hooks começam a registrar na próxima sessão. Se o Herdr estiver instalado, a primeira sessão
 também o configura sozinha: instala o mod, o mantém em dia a cada atualização do plugin e cria o
-atalho quando a tecla está livre. Nunca edita um layout. Para a entrada "Sessions" na barra
-lateral, peça ao Claude **"configure o yourturn no Herdr"** (`/yourturn:yourturn-setup-herdr`).
+atalho quando a tecla está livre. Nunca edita um layout sozinha: a primeira sessão também pergunta se você quer a entrada "Sessions" na barra
+lateral do layout; para fazer depois, peça ao Claude **"configure o yourturn no Herdr"** (`/yourturn:yourturn-setup-herdr`).
 Para desligar a parte automática: `touch ~/.claude/yourturn/herdr-auto-off`.
 
 Requisitos: Python 3 (só a biblioteca padrão). Herdr e `terminal-notifier` são opcionais.

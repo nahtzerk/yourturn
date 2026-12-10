@@ -58,8 +58,8 @@ In Claude Code:
 
 The hooks start recording on the next session. If Herdr is installed, the first session also
 sets it up on its own: it installs the mod, keeps it in step with the plugin on every update, and
-binds the shortcut when the key is free. It never edits a layout. To add the "Sessions" entry
-to the sidebar, ask Claude **"set up yourturn in Herdr"** (`/yourturn:yourturn-setup-herdr`).
+binds the shortcut when the key is free. It never edits a layout by itself: the first session asks whether to add a "Sessions" entry
+to the sidebar of your layout, and to do it later ask Claude **"set up yourturn in Herdr"** (`/yourturn:yourturn-setup-herdr`).
 Turn the automatic part off with `touch ~/.claude/yourturn/herdr-auto-off`.
 
 Requirements: Python 3 (standard library only). Herdr and `terminal-notifier` are optional.

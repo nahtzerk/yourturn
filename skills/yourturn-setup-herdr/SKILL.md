@@ -52,7 +52,8 @@ It binds `cmd-shift-s` on macOS, `ctrl-shift-s` elsewhere. Exit 2 = that key alr
 something else. Report it; offer another free key by editing
 the `global` section by hand only if they pick one.
 
-**4. Sidebar entry (opt-in).** Shipped layouts (`main`, `terminals`, …) are read-only, so the
+**4. Sidebar entry (opt-in).** The SessionStart hook asks for this once, right after the
+automatic setup. Shipped layouts (`main`, `terminals`, …) are read-only, so the
 entry goes in a personal copy:
 
 - Current layout: `herdr-app status` → `layout`.

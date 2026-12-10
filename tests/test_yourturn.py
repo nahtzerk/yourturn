@@ -142,7 +142,9 @@ class InstallTest(Base):
     def test_auto_installs_mod_and_key_then_is_quiet(self):
         h = self.env["HERDR_APP_HOME"]
         os.makedirs(h)
-        self.assertEqual(self.run_install("auto")[0], 0)
+        code, lines = self.run_install("auto")
+        self.assertEqual(code, 0)
+        self.assertEqual(lines[-1], {"action": "auto", "ask_nav": True})  # asks about the sidebar once
         self.assertTrue(os.path.exists(os.path.join(h, "mods", "yourturn", "main.js")))
         self.assertEqual(json.load(open(os.path.join(h, "keys.json")))["global"][KEY], "mod.open:yourturn")
         self.assertEqual(self.run_install("auto"), (0, []))  # nothing left to do
