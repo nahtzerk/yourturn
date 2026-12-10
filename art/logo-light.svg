@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="440" height="96" viewBox="0 0 440 96">
+  <g transform="translate(8 12)">
+    <rect x="0" y="0" width="72" height="72" rx="16" fill="none" stroke="#1f1e1c" stroke-width="5"/>
+    <rect x="14" y="16" width="10" height="34" rx="5" fill="#e5484d"/>
+    <rect x="31" y="16" width="10" height="22" rx="5" fill="#f5b041"/>
+    <rect x="48" y="16" width="10" height="42" rx="5" fill="#30a46c"/>
+  </g>
+  <text x="100" y="66" font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif" font-size="52" font-weight="700" fill="#1f1e1c" letter-spacing="-1">yourturn</text>
+</svg>

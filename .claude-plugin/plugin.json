@@ -1,0 +1,22 @@
+{
+  "name": "yourturn",
+  "description": "Tracks every Claude Code session on your machine in one Kanban board (needs you / your turn / working / idle) with a short AI summary of each, macOS notifications when a session needs you, and a panel inside Herdr.",
+  "version": "1.1.0",
+  "author": {
+    "name": "Nathan Brito"
+  },
+  "keywords": [
+    "sessions",
+    "dashboard",
+    "kanban",
+    "herdr",
+    "notifications",
+    "hooks",
+    "multi-session",
+    "productivity"
+  ],
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/nahtzerk/yourturn",
+  "repository": "https://github.com/nahtzerk/yourturn",
+  "icon": ".claude-plugin/icon.png"
+}

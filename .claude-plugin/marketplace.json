@@ -1,0 +1,27 @@
+{
+  "name": "yourturn",
+  "description": "yourturn: one board for every Claude Code session on your machine.",
+  "owner": {
+    "name": "Nathan Brito"
+  },
+  "plugins": [
+    {
+      "name": "yourturn",
+      "source": "./",
+      "description": "Tracks every Claude Code session on your machine in one Kanban board (needs you / your turn / working / idle) with a short AI summary of each, macOS notifications when a session needs you, and a panel inside Herdr.",
+      "version": "1.1.0",
+      "author": {
+        "name": "Nathan Brito"
+      },
+      "license": "Apache-2.0",
+      "category": "productivity",
+      "tags": [
+        "sessions",
+        "dashboard",
+        "herdr",
+        "notifications",
+        "hooks"
+      ]
+    }
+  ]
+}
