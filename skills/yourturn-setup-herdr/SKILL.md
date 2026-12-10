@@ -1,6 +1,6 @@
 ---
 name: yourturn-setup-herdr
-description: Installs or refreshes the yourturn Kanban panel inside the Herdr desktop app — copies the Herdr mod, optionally binds ⌘⇧S (Ctrl+Shift+S off macOS) to open it from any layout, and optionally adds a "Sessões" entry to the sidebar of a personal layout. Use when the user asks to set up, install, update or fix yourturn / painel de sessões in Herdr, wants the ⌘⇧S shortcut, or says the "Sessões" item is missing from the Herdr sidebar.
+description: Installs or refreshes the yourturn Kanban panel inside the Herdr desktop app — copies the Herdr mod, optionally binds ⌘⇧S (Ctrl+Shift+S off macOS) to open it from any layout, and optionally adds a "Sessions" entry to the sidebar of a personal layout. Use when the user asks to set up, install, update or fix yourturn / painel de sessões in Herdr, wants the ⌘⇧S shortcut, or says the "Sessions" item is missing from the Herdr sidebar.
 ---
 
 # Set up yourturn in Herdr
@@ -19,7 +19,7 @@ Progress:
 - [ ] 1. Tell the person what the mod does (disclosure below)
 - [ ] 2. Install the mod
 - [ ] 3. Ask: shortcut (⌘⇧S / Ctrl+Shift+S)?
-- [ ] 4. Ask: "Sessões" in the sidebar?
+- [ ] 4. Ask: "Sessions" in the sidebar?
 - [ ] 5. Verify
 ```
 
@@ -63,7 +63,7 @@ entry goes in a personal copy:
 python3 "${CLAUDE_PLUGIN_ROOT}/scripts/install_herdr.py" nav "<layout file>"
 ```
 
-It inserts a 34px block under `sidebar-top` and a **"Sessões no menu"** switch in
+It inserts a 34px block under `sidebar-top` and a **"Sessions in the sidebar"** switch in
 Settings → Look. Exit 2 = shipped layout (clone first) or no `sidebar` node (skip the
 entry and point them to the shortcut). A clone does not follow later Herdr updates to the original; say so, and that
 `ctrl-shift-l` cycles layouts (the usual reason the entry "disappears").

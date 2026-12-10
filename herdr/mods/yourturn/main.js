@@ -11,23 +11,23 @@ import { readTextFile, watchFolder, home, theme, notify, checking, props, run, a
 import { openBoard, toggleBoard, boardShown } from "./toggle.js";
 
 const STALE_S = 7200;
-const OLD_S = 86400; // idle longer than this hides behind "+N antigas"
+const OLD_S = 86400; // idle longer than this hides behind "+N older"
 const TITLE_MAX = 150; // collapsed card title, in characters
 const ORDER = ["needs", "waiting", "working", "idle", "stale"];
 const COLS = [
-  { key: "needs", title: "Precisa de você", hint: "mais antiga primeiro", tone: "blocked", sts: ["needs"] },
-  { key: "waiting", title: "Sua vez", hint: "fila: mais antiga primeiro", tone: "done", sts: ["waiting"] },
-  { key: "working", title: "Trabalhando", hint: "atividade mais recente", tone: "working", sts: ["working"] },
-  { key: "idle", title: "Ociosas", hint: "abertas sem nada rolando", tone: "dim", sts: ["idle", "stale"] },
+  { key: "needs", title: "Needs you", hint: "oldest first", tone: "blocked", sts: ["needs"] },
+  { key: "waiting", title: "Your turn", hint: "queue: oldest first", tone: "done", sts: ["waiting"] },
+  { key: "working", title: "Working", hint: "most recent activity", tone: "working", sts: ["working"] },
+  { key: "idle", title: "Idle", hint: "open, nothing running", tone: "dim", sts: ["idle", "stale"] },
 ];
 const PALETTE = ["#7aa2f7", "#9ece6a", "#e0af68", "#bb9af7", "#7dcfff", "#f7768e", "#73daca", "#ff9e64"];
-const LABEL = { needs: "Precisa de você", waiting: "Sua vez", working: "Trabalhando", idle: "Ociosa", stale: "Parada", ended: "Encerrada" };
+const LABEL = { needs: "Needs you", waiting: "Your turn", working: "Working", idle: "Idle", stale: "Stale", ended: "Ended" };
 
 const now = () => Date.now() / 1000;
 function ago(t) {
   const d = Math.max(0, Math.floor(now() - t));
   if (d < 60) return `${d}s`;
-  if (d < 3600) return `${Math.floor(d / 60)}min`;
+  if (d < 3600) return `${Math.floor(d / 60)}m`;
   if (d < 86400) return `${Math.floor(d / 3600)}h${String(Math.floor((d % 3600) / 60)).padStart(2, "0")}`;
   return `${Math.floor(d / 86400)}d`;
 }
@@ -111,7 +111,7 @@ function openSession(s, cx) {
   const cmd = `cd ${s.cwd} && claude --resume ${s.id}`;
   if (st === "working" || st === "needs") {
     cx.write_to_clipboard(cmd);
-    notify({ title: "Sessão rodando fora do Herdr", body: "Está ativa em outro terminal; copiei o comando para retomar.", level: "info" });
+    notify({ title: "Session running outside Herdr", body: "It is active in another terminal; the resume command is on your clipboard.", level: "info" });
     return;
   }
   run("tab.new", { name: s.proj || "claude", folder: s.cwd_full || undefined, argv: ["claude", "--resume", s.id] });
@@ -209,7 +209,7 @@ export default class YourTurn extends View {
     const statusColor = { needs: t.blocked, waiting: t.done, working: t.working, idle: t.dim, stale: t.dim }[st] ?? t.dim;
     const compact = st === "idle" || st === "stale";
     const since = s.since ?? s.updated;
-    const sinceLabel = { needs: "esperando há", waiting: "esperando há", working: "há", idle: "aberta há", stale: "parada há" }[st];
+    const sinceLabel = { needs: "waiting", waiting: "waiting", working: "active", idle: "open", stale: "idle" }[st];
     const fullTitle = sm.objetivo || s.title || "(sem pedido ainda)";
     const title = open ? fullTitle : clip(fullTitle, compact ? 90 : TITLE_MAX);
     const selected = this.sel === s.id;
@@ -222,26 +222,26 @@ export default class YourTurn extends View {
       .when(Boolean(s.branch), (el) => el.child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(t.dim).child(`⎇ ${s.branch}`)))
       .when(!s.branch, (el) => el.child(div().flex_1()))
       .when(unseen(s), (el) => el.child(div().flex_none().px(6).h(17).rounded(9).bg(t.done).text_size(10.5).font_semibold()
-        .text_color(t.background).flex().items_center().child("novo")))
+        .text_color(t.background).flex().items_center().child("new")))
       .child(div().flex_none().whitespace_nowrap().text_size(11.5).text_color(this.waitColor(t, s, st))
         .child(`${sinceLabel} ${ago(since)}`));
 
-    // "Agora": what this engineer needs from you / is doing.
+    // "Now": what this engineer needs from you / is doing.
     let now_ = null;
     if (st === "needs") {
       now_ = h_flex().gap(8).items_start().p(8).rounded(6).bg(tint(t.blocked, "22"))
-        .child(div().flex_none().font_semibold().text_size(12).text_color(t.blocked).child("Pede"))
-        .child(div().flex_1().min_w(0).text_size(12.5).text_color(t.foreground).child(s.detail || "sua atenção"));
+        .child(div().flex_none().font_semibold().text_size(12).text_color(t.blocked).child("Asks"))
+        .child(div().flex_1().min_w(0).text_size(12.5).text_color(t.foreground).child(s.detail || "your attention"));
     } else if (st === "waiting") {
       now_ = h_flex().gap(8).items_start().p(8).rounded(6).bg(tint(t.done, "1c"))
-        .child(div().flex_none().font_semibold().text_size(12).text_color(t.done).child("Agora"))
-        .child(div().flex_1().min_w(0).text_size(12.5).text_color(t.foreground).child(sm.agora || s.detail || "terminou — sua vez"));
+        .child(div().flex_none().font_semibold().text_size(12).text_color(t.done).child("Now"))
+        .child(div().flex_1().min_w(0).text_size(12.5).text_color(t.foreground).child(sm.agora || s.detail || "finished — your turn"));
     } else if (st === "working") {
       now_ = v_flex().gap(4)
         .child(h_flex().gap(7).items_center().min_w(0)
           .child(div().flex_none().size(6).rounded(3).bg(t.working))
           .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.muted).child(s.detail || "pensando…")))
-        .when(Boolean(sm.agora), (el) => el.child(div().text_size(12).text_color(t.dim).child(`Último resumo: ${sm.agora}`)));
+        .when(Boolean(sm.agora), (el) => el.child(div().text_size(12).text_color(t.dim).child(`Last summary: ${sm.agora}`)));
     }
 
     const detailRow = (label, value) => h_flex().gap(8).items_start()
@@ -251,10 +251,10 @@ export default class YourTurn extends View {
     const details = v_flex().gap(5).pt(8).border_t(1).border_color(t.border)
       .when(Boolean(sm.feito), (el) => el.child(detailRow("Feito", sm.feito)))
       .when(Boolean(s.prompt), (el) => el.child(detailRow("Seu pedido", `“${s.prompt}”`)))
-      .child(detailRow("Pasta", s.cwd || "?"))
-      .child(detailRow("Sessão", s.herdr ? `terminal ${s.terminal} · sem resumo ainda (aberta antes dos hooks; aparece no próximo turno)`
-        : `${s.id}${s.terminal ? ` · terminal ${s.terminal}` : " · fora do Herdr"}`))
-      .when(Boolean(s.summary_at), (el) => el.child(detailRow("Resumo", `gerado há ${ago(s.summary_at)}`)));
+      .child(detailRow("Folder", s.cwd || "?"))
+      .child(detailRow("Session", s.herdr ? `terminal ${s.terminal} · no summary yet (opened before the hooks; it shows up next turn)`
+        : `${s.id}${s.terminal ? ` · terminal ${s.terminal}` : " · outside Herdr"}`))
+      .when(Boolean(s.summary_at), (el) => el.child(detailRow("Summary", `written ${ago(s.summary_at)} ago`)));
 
     const action = (id, label, fn) => div().id(id).px(7).h(22).flex().items_center().rounded(5).cursor_pointer()
       .text_size(11.5).text_color(t.dim).hover((el) => el.bg(t.hover).text_color(t.foreground))
@@ -265,13 +265,13 @@ export default class YourTurn extends View {
       .bg(tint(statusColor, "2e")).text_size(12).font_medium().text_color(t.foreground)
       .hover((el) => el.bg(tint(statusColor, "55")))
       .on_click((_e, cx) => { cx.stop_propagation(); openSession(s, cx); })
-      .child(herdrAgent(s) ? "Ir para a sessão" : "Retomar")
+      .child(herdrAgent(s) ? "Go to session" : "Resume")
       .child(div().text_size(10.5).text_color(t.dim).child("↵"));
     const actions = h_flex().gap(4).items_center()
-      .child(compact ? action(`open-${s.id}`, herdrAgent(s) ? "Ir para a sessão" : "Retomar", (cx) => openSession(s, cx)) : primary)
-      .child(action(`more-${s.id}`, open ? "Menos" : "Detalhes", () => { open ? this.open.delete(s.id) : this.open.add(s.id); }))
+      .child(compact ? action(`open-${s.id}`, herdrAgent(s) ? "Go to session" : "Resume", (cx) => openSession(s, cx)) : primary)
+      .child(action(`more-${s.id}`, open ? "Less" : "Details", () => { open ? this.open.delete(s.id) : this.open.add(s.id); }))
       .child(div().flex_1())
-      .child(action(`hide-${s.id}`, "Dispensar", () => dismiss(s)));
+      .child(action(`hide-${s.id}`, "Dismiss", () => dismiss(s)));
 
     const body = v_flex().flex_1().min_w(0).gap(compact ? 4 : 7).p(compact ? 9 : 11)
       .child(head)
@@ -307,13 +307,13 @@ export default class YourTurn extends View {
         .child(div().pl(16).text_size(11).text_color(t.dim).child(col.hint)))
       .child(v_flex().id(`stack-${col.key}`).flex_1().min_h(0).gap(8).px(8).pb(8).overflow_y_scrollbar()
         .children(items.length ? items.map((s) => this.card(s, t))
-          : [div().py(18).text_center().text_size(12).text_color(t.dim).child(col.key === "needs" ? "Ninguém travado 🎉" : "—")])
+          : [div().py(18).text_center().text_size(12).text_color(t.dim).child(col.key === "needs" ? "Nobody blocked 🎉" : "—")])
         .when(Boolean(extra), (el) => el.child(extra)));
   }
 
   feed(t, byId) {
     // Newest first, and a session flipping working <-> sua vez collapses into its latest line
-    // with a count. A change to "precisa de você" always keeps its own line.
+    // with a count. A change to "needs you" always keeps its own line.
     const feed = [];
     for (const e of (this.state?.feed ?? []).slice().reverse()) {
       const last = feed[feed.length - 1];
@@ -325,8 +325,8 @@ export default class YourTurn extends View {
     return v_flex().id("feed").flex_none().w(270).h_full().min_h(0).rounded(11)
       .bg(t.chrome ?? t.background).border_1().border_color(t.border)
       .child(v_flex().flex_none().px(12).pt(10).pb(8).gap(1)
-        .child(div().font_semibold().text_size(13).text_color(t.foreground).child("Atividade"))
-        .child(div().text_size(11).text_color(t.dim).child("mudanças de estado, mais recente primeiro")))
+        .child(div().font_semibold().text_size(13).text_color(t.foreground).child("Activity"))
+        .child(div().text_size(11).text_color(t.dim).child("status changes, newest first")))
       .child(v_flex().id("feed-list").flex_1().min_h(0).px(6).pb(8).overflow_y_scrollbar()
         .children(feed.length ? feed.map((e, i) => {
           const s = byId.get(e.id);
@@ -340,9 +340,9 @@ export default class YourTurn extends View {
                   .child(s && label(s) ? `${e.proj} · ${label(s)}` : e.proj || "?"))
                 .child(div().flex_none().text_size(12).text_color(t.dim).child("→"))
                 .child(div().flex_none().text_size(12).font_medium().text_color(color(e.to)).child(LABEL[e.to] ?? e.to))
-                .when(e.n > 1, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(`· ${e.n} trocas`))))
+                .when(e.n > 1, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(`· ${e.n} changes`))))
               .when(Boolean(e.detail) && e.to === "needs", (el) => el.child(div().truncate().text_size(11).text_color(t.muted).child(e.detail))));
-        }) : [div().py(18).text_center().text_size(12).text_color(t.dim).child("Nada ainda")]));
+        }) : [div().py(18).text_center().text_size(12).text_color(t.dim).child("Nothing yet")]));
   }
 
   nav(t, rows) {
@@ -358,7 +358,7 @@ export default class YourTurn extends View {
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
         .on_click(() => openBoard())
         .child(svg("mods/yourturn/kanban.svg").size(15).flex_none())
-        .child(div().flex_1().min_w(0).truncate().text_size(12.5).child("Sessões"))
+        .child(div().flex_1().min_w(0).truncate().text_size(12.5).child("Sessions"))
         .when(needs > 0, (el) => el.child(badge(needs, t.blocked)))
         .when(waiting > 0, (el) => el.child(badge(waiting, t.done)))
         .when(needs + waiting === 0 && rows.length > 0, (el) =>
@@ -421,7 +421,7 @@ export default class YourTurn extends View {
       working: of(["working"]).sort(byUpdatedDesc),
       idle: of(["idle", "stale"]).sort(byUpdatedDesc),
     };
-    // Idle for over a day: out of the column, behind a "+N antigas" line (a nudge to close them).
+    // Idle for over a day: out of the column, behind a "+N older" line (a nudge to close them).
     const old = lists.idle.filter((s) => now() - s.updated > OLD_S);
     if (!ui.showOld) lists.idle = lists.idle.filter((s) => now() - s.updated <= OLD_S);
     const cols = COLS.filter((c) => c.key !== "idle" || ui.showIdle);
@@ -432,19 +432,19 @@ export default class YourTurn extends View {
 
     const header = h_flex().flex_none().h(52).px(16).gap(10).items_center().border_b(1).border_color(t.border)
       .child(svg("mods/yourturn/kanban.svg").size(17).text_color(t.foreground))
-      .child(div().font_semibold().text_size(15).text_color(t.foreground).child("Sessões"))
+      .child(div().font_semibold().text_size(15).text_color(t.foreground).child("Sessions"))
       .child(div().w(6))
-      .child(this.pill(t, lists.needs.length, "precisam de você", t.blocked))
-      .child(this.pill(t, lists.waiting.length, "sua vez", t.done))
-      .child(this.pill(t, lists.working.length, "trabalhando", t.working))
+      .child(this.pill(t, lists.needs.length, "need you", t.blocked))
+      .child(this.pill(t, lists.waiting.length, "your turn", t.done))
+      .child(this.pill(t, lists.working.length, "working", t.working))
       .child(div().flex_1())
-      .child(div().text_size(11).text_color(t.dim).child("j/k mover · ↵ abrir · n próxima · d dispensar · o detalhes"))
-      .when(Boolean(this.state?.generated), (el) => el.child(div().text_size(11.5).text_color(t.dim).child(`· último evento há ${ago(this.state.generated)}`)))
-      .child(this.toggle(t, "tg-idle", "Ociosas", ui.showIdle, () => setUi({ showIdle: !ui.showIdle })))
-      .child(this.toggle(t, "tg-feed", "Atividade", ui.showFeed, () => setUi({ showFeed: !ui.showFeed })));
+      .child(div().text_size(11).text_color(t.dim).child("j/k move · ↵ open · n next · d dismiss · o details"))
+      .when(Boolean(this.state?.generated), (el) => el.child(div().text_size(11.5).text_color(t.dim).child(`· last event ${ago(this.state.generated)} ago`)))
+      .child(this.toggle(t, "tg-idle", "Idle", ui.showIdle, () => setUi({ showIdle: !ui.showIdle })))
+      .child(this.toggle(t, "tg-feed", "Activity", ui.showFeed, () => setUi({ showFeed: !ui.showFeed })));
 
     const filters = h_flex().flex_none().px(16).py(8).gap(6).items_center().flex_wrap()
-      .child(this.chip(t, "f-all", "Todos", all.length, null, !filter, () => setUi({ filter: null })))
+      .child(this.chip(t, "f-all", "All", all.length, null, !filter, () => setUi({ filter: null })))
       .children(projects.map((p, i) => this.chip(t, `f-${i}`, p, all.filter((s) => s.proj === p).length, projColor(p), filter === p,
         () => setUi({ filter: filter === p ? null : p }))));
 
@@ -455,12 +455,12 @@ export default class YourTurn extends View {
     const vw = globalThis.window?.viewport_size?.().width ?? 1600;
     const avail = vw - 300 - (ui.showFeed ? 280 : 0); // ~sidebar + feed
     const twoRows = cols.length > 2 && avail / cols.length < MIN_COL;
-    // "Sua vez" is the work queue: double width. An empty column shrinks to a slim strip.
+    // "Your turn" is the work queue: double width. An empty column shrinks to a slim strip.
     const grow = (c) => (twoRows ? 1 : !lists[c.key].length && c.key !== "idle" ? 0 : c.key === "waiting" ? 2 : 1);
     const oldLine = old.length ? div().id("old-toggle").py(8).text_center().text_size(11.5).text_color(t.dim).cursor_pointer()
       .hover((el) => el.text_color(t.foreground))
       .on_click((_e, cx) => { cx.stop_propagation(); setUi({ showOld: !ui.showOld }); cx.notify(); })
-      .child(ui.showOld ? "esconder as paradas há mais de 1 dia" : `+${old.length} paradas há mais de 1 dia — feche ou dispense`) : null;
+      .child(ui.showOld ? "hide sessions idle for over a day" : `+${old.length} idle for over a day — close or dismiss them`) : null;
     const colViews = cols.map((c) => this.column(t, c, lists[c.key], grow(c), c.key === "idle" ? oldLine : null));
     const row = (id, items) => h_flex().id(id).flex_1().flex_basis(0).min_w(0).min_h(0).gap(10).items_stretch().children(items);
     const half = Math.ceil(colViews.length / 2);

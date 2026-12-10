@@ -31,7 +31,7 @@ de você.
 - **Todas as sessões num board**, em quatro colunas: 🔴 precisa de você (pedido de permissão
   ou pergunta), 🟡 sua vez (terminou um turno), 🟢 trabalhando, ⚪ ociosa. Cada card mostra o
   projeto, a branch, há quanto tempo está naquele estado, a ferramenta em uso e um resumo:
-  *objetivo / feito / agora*.
+  *goal / done / now* (o board está em inglês; o resumo sai no idioma em que você conversa).
 - **Nomes que distinguem as sessões:** cada card traz o nome que as outras sessões usam para
   mandar mensagem a ela (`api-3f`), ou o nome da aba no Herdr.
 - **Notificações no macOS** quando uma sessão precisa de você, ou termina um turno de mais de um
@@ -90,7 +90,6 @@ Requisitos: Python 3 (só a biblioteca padrão). Herdr e `terminal-notifier` sã
   Python puro com caminhos neutros, e as notificações são puladas fora do macOS.
 - A entrada na barra lateral fica numa cópia pessoal do seu layout do Herdr, que não acompanha
   as atualizações do original. O atalho funciona em qualquer layout.
-- Os textos do board estão em português por enquanto.
 
 ## Licença
 

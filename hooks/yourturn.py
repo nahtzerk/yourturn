@@ -36,13 +36,17 @@ def branch(cwd):
         return ""
 
 
-SUMMARY_PROMPT = """Você resume uma sessão do Claude Code para um painel de controle.
-Abaixo está o trecho mais recente da conversa entre o usuário e o assistente (ferramentas abreviadas).
-Responda em português, EXATAMENTE neste formato, 3 linhas, cada uma com no máximo 140 caracteres, sem markdown:
-Objetivo: <o que o usuário quer nesta sessão>
-Feito: <o que já foi concluído, mais importante primeiro>
-Agora: <em que pé está: o que está fazendo, ou o que espera do usuário>
+SUMMARY_PROMPT = """You summarize a Claude Code session for a dashboard.
+Below is the latest part of the conversation between the user and the assistant (tool calls abridged).
+Write the three values in the language the user writes in. Keep the labels in English.
+Answer EXACTLY in this format, 3 lines, each at most 140 characters, no markdown:
+Goal: <what the user wants in this session>
+Done: <what is already finished, most important first>
+Now: <where it stands: what it is doing, or what it needs from the user>
 """
+# Labels in the summary -> stored keys (kept from the first version, so old summaries still show).
+SUMMARY_KEYS = {"goal": "objetivo", "done": "feito", "now": "agora",
+                "objetivo": "objetivo", "feito": "feito", "agora": "agora"}
 
 
 def digest(transcript, limit=14000):
@@ -112,8 +116,8 @@ def summarize(sid, transcript):
         summ = {}
         for ln in out.splitlines():
             k, _, v = ln.partition(":")
-            k = k.strip().lower()
-            if k in ("objetivo", "feito", "agora") and v.strip():
+            k = SUMMARY_KEYS.get(k.strip().lower())
+            if k and v.strip():
                 summ[k] = short(v.strip(), 200)
         if not summ:
             summ = {"agora": short(out, 300)}
@@ -228,10 +232,10 @@ def maybe_notify(st, prev, ev):
     proj = os.path.basename(cwd.rstrip("/")) or cwd or "claude"
     goal = (st.get("summary") or {}).get("objetivo") or st.get("title") or ""
     if status == "needs":
-        title = f"🔴 {proj} precisa de você"
-        msg = st.get("detail") or "pedindo sua atenção"
+        title = f"🔴 {proj} needs you"
+        msg = st.get("detail") or "asking for your attention"
     else:
-        title = f"🟡 {proj} — sua vez"
+        title = f"🟡 {proj} — your turn"
         msg = short(last_reply(ev.get("transcript_path", "")) or st.get("detail", ""), 220)
     subtitle = short(goal, 90)
     tn = shutil.which("terminal-notifier") or next(
@@ -270,7 +274,7 @@ def update(ev):
             old_st = json.load(open(path))
             prev_status = old_st.get("status")
             old_st["status"] = "ended"
-            old_st["detail"] = "sessão encerrada"
+            old_st["detail"] = "session ended"
             feed_add(old_st, prev_status, time.time())
         except Exception:
             pass
@@ -292,27 +296,27 @@ def update(ev):
     if name in ("SessionStart", "UserPromptSubmit") or "branch" not in st:
         st["branch"] = branch(cwd) if cwd else ""
     if name == "SessionStart":
-        st.update(status="idle", detail=f"sessão iniciada ({ev.get('source', '')})")
+        st.update(status="idle", detail=f"session started ({ev.get('source', '')})")
     elif name == "UserPromptSubmit":
         p = ev.get("prompt", "").strip()
         if p.startswith("<"):  # task notifications / system wrappers, not the user
-            st.update(status="working", detail="processando notificação de tarefa em segundo plano")
+            st.update(status="working", detail="handling a background task notification")
         else:
             if not st.get("title") or str(st.get("title", "")).startswith("<"):
                 st["title"] = short(p, 80)
-            st.update(status="working", prompt=short(p, 240), detail="pensando…", turn_start=time.time())
+            st.update(status="working", prompt=short(p, 240), detail="thinking…", turn_start=time.time())
     elif name == "PostToolUse":
         st.update(status="working", detail=tool_desc(ev.get("tool_name"), ev.get("tool_input")))
     elif name in ("PermissionRequest",):
-        st.update(status="needs", detail="pedindo permissão: " + tool_desc(ev.get("tool_name"), ev.get("tool_input")))
+        st.update(status="needs", detail="asking permission: " + tool_desc(ev.get("tool_name"), ev.get("tool_input")))
     elif name == "Notification":
         msg = ev.get("message", "")
         if ev.get("notification_type") == "idle_prompt" or "waiting for your input" in msg:
-            st.update(status="waiting", detail="esperando você")
+            st.update(status="waiting", detail="waiting for you")
         else:
             st.update(status="needs", detail=short(msg, 120))
     elif name == "Stop":
-        st.update(status="waiting", detail="terminou — sua vez")
+        st.update(status="waiting", detail="finished — your turn")
     st["updated"] = now
     if st.get("status") != prev:
         st["since"] = now
@@ -407,7 +411,7 @@ def render():
 PAGE = r"""<!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sessões</title>
+<title>Sessions</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--fg:#1d1d1b;--mut:#6b6a66;--bd:#e4e2dc;--colbg:#eceae4;
 --needs:#d64545;--waiting:#d9a21b;--working:#2f9e5b;--idle:#9a9893;--stale:#55534f}
@@ -445,31 +449,31 @@ footer code{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{color:var(--mut);text-align:center;padding:12px 0}
 @media (max-width:700px){.board{grid-template-columns:1fr}}
 </style></head><body><main>
-<h1>Sessões do Claude Code</h1>
-<div class="sum"><span id="live" class="live" title="conectado ao state.js"></span><span id="sum">carregando…</span></div>
+<h1>Claude Code sessions</h1>
+<div class="sum"><span id="live" class="live" title="connected to state.js"></span><span id="sum">loading…</span></div>
 <div class="board" id="board"></div>
 </main>
 <script>
 const STALE_S = 7200, POLL_MS = 1500;
-const COLS = [["needs","🔴 Precisa de você",["needs"]],["waiting","🟡 Sua vez",["waiting"]],
-              ["working","🟢 Trabalhando",["working"]],["idle","⚪ Ociosas",["idle","stale"]]];
+const COLS = [["needs","🔴 Needs you",["needs"]],["waiting","🟡 Your turn",["waiting"]],
+              ["working","🟢 Working",["working"]],["idle","⚪ Idle",["idle","stale"]]];
 const ORDER = ["needs","waiting","working","idle","stale"];
 let state = null, lastGen = 0, lastSeen = Date.now(), prevUpdated = {};
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function ago(t){ const d = Math.max(0, Math.floor(Date.now()/1000 - t));
-  return d < 60 ? d+"s" : d < 3600 ? Math.floor(d/60)+"min" : Math.floor(d/3600)+"h"+String(Math.floor(d%3600/60)).padStart(2,"0"); }
+  return d < 60 ? d+"s" : d < 3600 ? Math.floor(d/60)+"m" : Math.floor(d/3600)+"h"+String(Math.floor(d%3600/60)).padStart(2,"0"); }
 function status(s){ return (Date.now()/1000 - s.updated > STALE_S) ? "stale" : s.status; }
 function card(s){
   const st = status(s), sm = s.summary || {};
-  const items = [["objetivo","Objetivo"],["feito","Feito"],["agora","Agora"]].filter(([k]) => sm[k])
+  const items = [["objetivo","Goal"],["feito","Done"],["agora","Now"]].filter(([k]) => sm[k])
     .map(([k,l]) => `<dt>${l}</dt><dd>${esc(sm[k])}</dd>`).join("");
   const fresh = prevUpdated[s.id] && prevUpdated[s.id] !== s.updated ? " fresh" : "";
   return `<article class="card ${st}${fresh}" data-id="${esc(s.id)}">
   <header><h2>${esc(s.proj)}${s.branch ? ` <span class="br">⎇ ${esc(s.branch)}</span>` : ""}</h2>
-  <span class="ago" data-t="${s.updated}">há ${ago(s.updated)}</span></header>
-  <div class="title">${esc(s.title || sm.objetivo || "(sem pedido ainda)")}</div>
+  <span class="ago" data-t="${s.updated}">${ago(s.updated)} ago</span></header>
+  <div class="title">${esc(s.title || sm.objetivo || "(no request yet)")}</div>
   <div class="detail">${esc(s.detail)}</div>
-  ${items ? `<dl class="sum-box">${items}</dl><div class="sum-age">resumo de há <span data-t="${s.summary_at}">${ago(s.summary_at)}</span></div>` : ""}
+  ${items ? `<dl class="sum-box">${items}</dl><div class="sum-age">summary from <span data-t="${s.summary_at}">${ago(s.summary_at)}</span> ago</div>` : ""}
   ${s.prompt ? `<div class="prompt">“${esc(s.prompt)}”</div>` : ""}
   <footer><code>${esc(s.cwd)}</code><code title="claude --resume ${esc(s.id)}">${esc(s.id.slice(0,8))}</code></footer>
 </article>`; }
@@ -482,16 +486,16 @@ function draw(){
       <div class="stack">${items.map(card).join("") || '<div class="empty">—</div>'}</div></section>`; }).join("");
   const n = k => rows.filter(s => status(s) === k).length;
   const attention = n("needs") + n("waiting");
-  document.title = (n("needs") ? "🔴 " : "") + (attention ? `(${attention}) ` : "") + "Sessões";
+  document.title = (n("needs") ? "🔴 " : "") + (attention ? `(${attention}) ` : "") + "Sessions";
   prevUpdated = Object.fromEntries(rows.map(s => [s.id, s.updated]));
   setTimeout(() => document.querySelectorAll(".card.fresh").forEach(c => c.classList.remove("fresh")), 1200);
   tick(); }
 function tick(){
-  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = (el.classList.contains("ago") ? "há " : "") + ago(+el.dataset.t); });
+  document.querySelectorAll("[data-t]").forEach(el => { el.textContent = ago(+el.dataset.t) + (el.classList.contains("ago") ? " ago" : ""); });
   if (!state) return;
   const g = Math.floor(Date.now()/1000 - state.generated);
   const k = state.sessions.length;
-  document.getElementById("sum").textContent = (k ? `${k} ${k>1?"sessões":"sessão"}` : "nenhuma sessão aberta") + ` · último evento há ${ago(state.generated)}`;
+  document.getElementById("sum").textContent = (k ? `${k} ${k>1?"sessions":"session"}` : "no open sessions") + ` · last event ${ago(state.generated)} ago`;
   document.getElementById("live").classList.toggle("off", Date.now() - lastSeen > 10000); }
 window.__board = data => { lastSeen = Date.now();
   if (data.generated !== lastGen) { lastGen = data.generated; state = data; draw(); } };

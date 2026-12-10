@@ -25,7 +25,7 @@ export function openBoard() {
   const curTab = cur?.tabs.find((tb) => tb.active);
   if (cur && curTab) setShared("yourturn.back", { space: cur.id, tab: curTab.id });
   const pane = boardPane();
-  if (!pane) { run("tab.new", { name: "Sessões", mod: "yourturn" }); return; }
+  if (!pane) { run("tab.new", { name: "Sessions", mod: "yourturn" }); return; }
   const space = spaces().find((sp) => sp.tabs.some((tb) => tb.id === pane.tab));
   if (space) showTab(space.id, pane.tab);
   // Give the board pane the keyboard, so its shortcuts (j/k, ↵, n…) work without a click.

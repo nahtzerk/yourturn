@@ -31,7 +31,7 @@ that needs you.
 - **Every session on one board**, in four columns: 🔴 needs you (permission prompt or a
   question), 🟡 your turn (finished a turn), 🟢 working, ⚪ idle. Each card shows the project,
   branch, how long it has been in that state, the tool it is running, and a summary:
-  *goal / done / now*.
+  *goal / done / now*, written in the language you chat in.
 - **Names that tell sessions apart:** each card carries the name other sessions use to message
   it (`api-3f`), or the Herdr tab name.
 - **macOS notifications** when a session needs you, or finishes a turn that took over a minute.
@@ -90,7 +90,6 @@ Requirements: Python 3 (standard library only). Herdr and `terminal-notifier` ar
   Python with OS-neutral paths, and notifications are skipped off macOS.
 - The sidebar entry lives in a personal copy of your Herdr layout, which doesn't follow Herdr's
   updates to the original. The shortcut works in every layout.
-- The board's labels are in Portuguese for now.
 
 ## License
 

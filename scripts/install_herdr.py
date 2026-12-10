@@ -3,7 +3,7 @@
 
   install_herdr.py mod                 copy herdr/mods/yourturn (refresh only our own copy)
   install_herdr.py keys                merge cmd-shift-s into keys.json (asks nothing: the skill asks first)
-  install_herdr.py nav <layout-file>   add the "Sessões" sidebar entry + its option to a personal layout
+  install_herdr.py nav <layout-file>   add the "Sessions" sidebar entry + its option to a personal layout
 
 Herdr home: $HERDR_APP_HOME or ~/.config/herdr-app. Prints one JSON line per action.
 Exit 2 = refused (name clash, key taken, layout shape unknown); nothing is written then.
@@ -20,8 +20,8 @@ DATA = os.environ.get("YOURTURN_HOME") or os.path.expanduser("~/.claude/yourturn
 NAV_ID = "sessions-nav"
 NAV = {"id": NAV_ID, "type": "block", "size": {"px": 34},
        "content": {"mod": "yourturn", "props": {"part": "nav"}}}
-OPTION = {"kind": "switch", "label": "Sessões no menu",
-          "description": "Mostra o painel de Sessões do Claude na barra lateral (⌘⇧S abre em qualquer layout).",
+OPTION = {"kind": "switch", "label": "Sessions in the sidebar",
+          "description": "Shows the Claude Code sessions board in the sidebar (⌘⇧S opens it in any layout).",
           "default": True, "set": {"off": {NAV_ID: {"hidden": True}}}}
 
 
